@@ -526,15 +526,16 @@ class MemoryManager:
         if not memory_store:
             return []
 
-        # 收集全部记忆（现有 + 新），找涉及新记忆的冲突对
-        all_memories = memory_store.list_all()
-        conflicts = self.conflict_detector.find_conflicts(all_memories)
+        # 只比较「新记忆 vs 已有记忆」：下方过滤会把不涉及新记忆的冲突对全部丢掉，
+        # 而 find_conflicts(all) 是 O(n^2)/次 × 每次写入 = O(n^3) 总量
+        # （n=200 实测 66.7 s/次写入，见 notes/five-questions-2026-12-04.md 第 1 条）。
+        # 顺序与旧实现一致：旧实现按 (i,j) 枚举，涉及 item 的对恰好按「其余记忆的存储顺序」出现。
+        others = [m for m in memory_store.list_all() if m.id != item.id]
 
         marks = []
-        for m1, m2 in conflicts:
-            if m1.id != item.id and m2.id != item.id:
-                continue  # 不涉及新记忆，跳过
-            other = m2 if m1.id == item.id else m1
+        for other in others:
+            if not self.conflict_detector.detect_conflict(item, other):
+                continue
             # 标记新记忆的元数据
             meta = dict(item.metadata or {})
             meta["conflict_candidate"] = True
