@@ -142,6 +142,7 @@ different runtime stacks.
 | V2.2 long-horizon tasks | k=100 gain +0.146 (diminishing); interference +0.693 (robust); mixed context +0.677 | long-horizon gains diminish (echoes R1.1 p^k); memory robust to interference |
 | V2.3 retrieval vs memory | English benchmark M=1.000; all noise levels M=1.000; high-quality retrieval M=0.000 | memory advantage disappears when retrieval is high-quality (echoes the R1.3 flip) |
 | V2.4 sequential ingest retention | final mean: cascade 1.000 / cascade_reverse 1.000 / append_only 1.000 / joint 0.417; cascade−joint = +0.583; selftest (lossy consolidator) mean 0.083 | stage-wise consolidation keeps all earlier domains; joint one-shot consolidation merged 12 cross-domain memories into one group and the 200-char mock summary dropped D3/D4; synthetic harness, cross-domain Jaccard=0.50 boundary case |
+| V2.4-real-llm rerun | marker-probe mean = 1.000 for all four policies; semantic (LCS) retention mean = 1.000 for all; H1 (cascade > joint) not supported, delta 0.0; selftest with a lossy summary: mean 0.750 (D4 0.0) | with a real LLM rewrite summary (single sample, DSH subagent, recorded in `evidence/2026-12-23-v2_4-real-llm-summaries.json`) the joint summary kept all 12 markers/facts; the mock joint loss was an artifact of `MockLLMConsolidator`'s 200-char truncation, not of joint consolidation itself |
 
 Design doc: `docs/design/2026-11-01-phase2-design.md`. Preregistration chain: P6 (still
 **draft**, see `refs/2026-11-01-prereg-link.md`) + PAPER5 evidence-chain reuse.

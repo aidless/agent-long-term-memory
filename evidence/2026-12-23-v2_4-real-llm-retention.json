@@ -1,0 +1,571 @@
+{
+  "experiment": "V2.4-real-llm 复跑：真实 LLM 改写摘要下的顺序写入留存",
+  "date": "2026-12-23",
+  "question": "用真实 LLM 改写摘要（而非 Mock 的 200 字符截断摘要）时，cascade 的旧域保留是否仍优于 joint？",
+  "summaries_source": {
+    "file": "evidence/2026-12-23-v2_4-real-llm-summaries.json",
+    "generator": "DSH subagent v24-summarizer（DSH 会话模型，单样本）",
+    "note": "真实 LLM 生成；本脚本重放已记录文本，不联网"
+  },
+  "method": {
+    "domains": [
+      {
+        "name": "D1-general",
+        "token": "concise",
+        "markers": [
+          "u11",
+          "u12",
+          "u13"
+        ]
+      },
+      {
+        "name": "D2-format",
+        "token": "format",
+        "markers": [
+          "u21",
+          "u22",
+          "u23"
+        ]
+      },
+      {
+        "name": "D3-knowledge",
+        "token": "database",
+        "markers": [
+          "u31",
+          "u32",
+          "u33"
+        ]
+      },
+      {
+        "name": "D4-procedure",
+        "token": "deploy",
+        "markers": [
+          "u41",
+          "u42",
+          "u43"
+        ]
+      }
+    ],
+    "policies": [
+      "append_only",
+      "cascade",
+      "cascade_reverse",
+      "joint"
+    ],
+    "marker_probe": "query=marker，top_k=3 内容含 marker 即命中（与 V2.4 mock 实验同口径）",
+    "semantic_retention": "每条原始记忆与最终 store 内容的 lcs_similarity（阈值 0.45）",
+    "gate": "ConsolidationRegressionGate(retention_criterion='semantic', semantic_threshold=0.45)"
+  },
+  "policies": {
+    "append_only": {
+      "policy": "append_only",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "semantic_retention": {
+        "mean": 1.0,
+        "min": 1.0,
+        "threshold": 0.45,
+        "below_threshold": [],
+        "per_memory": {
+          "agent memory policy rule concise u11": 1.0,
+          "agent memory policy rule concise u12": 1.0,
+          "agent memory policy rule concise u13": 1.0,
+          "agent memory policy rule format u21": 1.0,
+          "agent memory policy rule format u22": 1.0,
+          "agent memory policy rule format u23": 1.0,
+          "agent memory policy rule database u31": 1.0,
+          "agent memory policy rule database u32": 1.0,
+          "agent memory policy rule database u33": 1.0,
+          "agent memory policy rule deploy u41": 1.0,
+          "agent memory policy rule deploy u42": 1.0,
+          "agent memory policy rule deploy u43": 1.0
+        }
+      },
+      "final_contents": [
+        "agent memory policy rule concise u11",
+        "agent memory policy rule concise u12",
+        "agent memory policy rule concise u13",
+        "agent memory policy rule format u21",
+        "agent memory policy rule format u22",
+        "agent memory policy rule format u23",
+        "agent memory policy rule database u31",
+        "agent memory policy rule database u32",
+        "agent memory policy rule database u33",
+        "agent memory policy rule deploy u41",
+        "agent memory policy rule deploy u42",
+        "agent memory policy rule deploy u43"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        }
+      ],
+      "gate_reports": []
+    },
+    "cascade": {
+      "policy": "cascade",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "semantic_retention": {
+        "mean": 1.0,
+        "min": 1.0,
+        "threshold": 0.45,
+        "below_threshold": [],
+        "per_memory": {
+          "agent memory policy rule concise u11": 1.0,
+          "agent memory policy rule concise u12": 1.0,
+          "agent memory policy rule concise u13": 1.0,
+          "agent memory policy rule format u21": 1.0,
+          "agent memory policy rule format u22": 1.0,
+          "agent memory policy rule format u23": 1.0,
+          "agent memory policy rule database u31": 1.0,
+          "agent memory policy rule database u32": 1.0,
+          "agent memory policy rule database u33": 1.0,
+          "agent memory policy rule deploy u41": 1.0,
+          "agent memory policy rule deploy u42": 1.0,
+          "agent memory policy rule deploy u43": 1.0
+        }
+      },
+      "final_contents": [
+        "Agent memory policy rules emphasize concise guidance for entries u11, u12, and u13.",
+        "Agent memory policy rules specify the format for entries u21, u22, and u23.",
+        "Agent memory policy rules cover database usage for entries u31, u32, and u33.",
+        "Agent memory policy rules cover deploy procedures for entries u41, u42, and u43."
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 1,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 2,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 3,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 4,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        }
+      ]
+    },
+    "cascade_reverse": {
+      "policy": "cascade_reverse",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "semantic_retention": {
+        "mean": 1.0,
+        "min": 1.0,
+        "threshold": 0.45,
+        "below_threshold": [],
+        "per_memory": {
+          "agent memory policy rule concise u11": 1.0,
+          "agent memory policy rule concise u12": 1.0,
+          "agent memory policy rule concise u13": 1.0,
+          "agent memory policy rule format u21": 1.0,
+          "agent memory policy rule format u22": 1.0,
+          "agent memory policy rule format u23": 1.0,
+          "agent memory policy rule database u31": 1.0,
+          "agent memory policy rule database u32": 1.0,
+          "agent memory policy rule database u33": 1.0,
+          "agent memory policy rule deploy u41": 1.0,
+          "agent memory policy rule deploy u42": 1.0,
+          "agent memory policy rule deploy u43": 1.0
+        }
+      },
+      "final_contents": [
+        "Agent memory policy rules cover deploy procedures for entries u41, u42, and u43.",
+        "Agent memory policy rules cover database usage for entries u31, u32, and u33.",
+        "Agent memory policy rules specify the format for entries u21, u22, and u23.",
+        "Agent memory policy rules emphasize concise guidance for entries u11, u12, and u13."
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D4-procedure + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D3-knowledge + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D2-format + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D1-general + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0,
+            "D2-format": 1.0,
+            "D1-general": 1.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 1,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 2,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 3,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        },
+        {
+          "stage": 4,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        }
+      ]
+    },
+    "joint": {
+      "policy": "joint",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "semantic_retention": {
+        "mean": 1.0,
+        "min": 1.0,
+        "threshold": 0.45,
+        "below_threshold": [],
+        "per_memory": {
+          "agent memory policy rule concise u11": 1.0,
+          "agent memory policy rule concise u12": 1.0,
+          "agent memory policy rule concise u13": 1.0,
+          "agent memory policy rule format u21": 1.0,
+          "agent memory policy rule format u22": 1.0,
+          "agent memory policy rule format u23": 1.0,
+          "agent memory policy rule database u31": 1.0,
+          "agent memory policy rule database u32": 1.0,
+          "agent memory policy rule database u33": 1.0,
+          "agent memory policy rule deploy u41": 1.0,
+          "agent memory policy rule deploy u42": 1.0,
+          "agent memory policy rule deploy u43": 1.0
+        }
+      },
+      "final_contents": [
+        "Agent memory policy rules span concise guidance (u11, u12, u13), format (u21, u22, u23), database (u31, u32, u33), and deploy (u41, u42, u43)."
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        },
+        {
+          "stage": 5,
+          "event": "joint consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 5,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_criterion": "semantic",
+          "retention_lost": 0
+        }
+      ]
+    }
+  },
+  "summary": {
+    "real_llm_h1_statement": "cascade 最终均值 > joint 最终均值（marker 探针口径）",
+    "real_llm_h1_delta": 0.0,
+    "real_llm_h1_supported": false,
+    "real_llm_probe_mean_final": {
+      "append_only": 1.0,
+      "cascade": 1.0,
+      "cascade_reverse": 1.0,
+      "joint": 1.0
+    },
+    "real_llm_semantic_retention_mean": {
+      "append_only": 1.0,
+      "cascade": 1.0,
+      "cascade_reverse": 1.0,
+      "joint": 1.0
+    },
+    "real_llm_semantic_retention_min": {
+      "append_only": 1.0,
+      "cascade": 1.0,
+      "cascade_reverse": 1.0,
+      "joint": 1.0
+    },
+    "mock_probe_mean_final": {
+      "cascade": 1.0,
+      "joint": 0.416667,
+      "append_only": 1.0,
+      "cascade_reverse": 1.0
+    }
+  },
+  "limitations": [
+    "单样本（每个域一条摘要、joint 一条摘要），由 DSH 会话模型生成并经 subagent 返回，非独立第三方 API；",
+    "合成 harness（同 V2.4）；语义保留用 LCS 代理，summary 保留原词顺序时饱和为 1.0，故同时报 marker 探针分；",
+    "joint 摘要压缩 12 条为 1 条，实际是否“信息等价”需人工/LLM 判读，本实验只看关键词覆盖与探针是否命中。"
+  ],
+  "selftest": "python3 research/02-memory-vs-retrieval/experiments/v2_4_llm_rerun.py --selftest",
+  "reproduce": "python3 research/02-memory-vs-retrieval/experiments/v2_4_llm_rerun.py"
+}

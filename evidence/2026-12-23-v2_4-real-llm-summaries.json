@@ -1,0 +1,15 @@
+{
+  "experiment": "V2.4-real-llm 摘要输入（5 组，单样本）",
+  "date": "2026-12-23",
+  "generator": "DSH subagent v24-summarizer（DSH 会话模型，真实 LLM 改写；同会话内一次生成，非独立 API 调用）",
+  "prompt_summary": "每组记忆条目各整合为一条简洁、连贯的英文摘要；保留关键信息与所有唯一标识符原文（u11…u43）；去重；概括性语言；纯英文、无 markdown、无前缀，≤40 词；joint 组为 12 条一起整合",
+  "raw_output": "{\"d1\":\"Agent memory policy rules emphasize concise guidance for entries u11, u12, and u13.\",\"d2\":\"Agent memory policy rules specify the format for entries u21, u22, and u23.\",\"d3\":\"Agent memory policy rules cover database usage for entries u31, u32, and u33.\",\"d4\":\"Agent memory policy rules cover deploy procedures for entries u41, u42, and u43.\",\"joint\":\"Agent memory policy rules span concise guidance (u11, u12, u13), format (u21, u22, u23), database (u31, u32, u33), and deploy (u41, u42, u43).\"}",
+  "summaries": {
+    "d1": "Agent memory policy rules emphasize concise guidance for entries u11, u12, and u13.",
+    "d2": "Agent memory policy rules specify the format for entries u21, u22, and u23.",
+    "d3": "Agent memory policy rules cover database usage for entries u31, u32, and u33.",
+    "d4": "Agent memory policy rules cover deploy procedures for entries u41, u42, and u43.",
+    "joint": "Agent memory policy rules span concise guidance (u11, u12, u13), format (u21, u22, u23), database (u31, u32, u33), and deploy (u41, u42, u43)."
+  },
+  "note": "另试过免费 OpenAI 兼容端点 text.pollinations.ai（模型别名均被服务端拒为 invalid model/alias，未获摘要）；本文件摘要由 DSH subagent 生成并原样记录。"
+}
