@@ -34,12 +34,12 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
 
-      # requirements.txt pins fastapi/pydantic/numpy/scikit-learn/pytest==7.4.3/httpx;
+      # requirements.txt pins fastapi/pydantic/numpy/scikit-learn/pytest==9.0.3/httpx;
       # 装它而不是 `pip install pytest`，保证 CI 与本机复现用的是同一份依赖集合。
       - name: Install pinned deps
         run: python -m pip install -r requirements.txt
 
-      # 在工程子目录里跑测试；测试计数会打到日志尾部（当前实测 112 passed）。
+      # 在工程子目录里跑测试；测试计数会打到日志尾部（2026-12-22 实测 130 passed）。
       - name: Run memory-system tests
         run: python -m pytest tests/ -q
 
