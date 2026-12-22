@@ -20,6 +20,7 @@ from manager.calibration import (
     ProceduralStalenessDetector,
     ImportanceCalibrator,
 )
+from manager.consolidation_gate import ConsolidationRegressionGate
 from retrieval.hybrid import HybridRetriever, HybridConfig
 from retrieval.semantic_search import SearchResult
 
@@ -72,6 +73,10 @@ class MemoryManager:
         # 程序记忆陈化检测 + 重要性校准（R2.3 剩余缺口补全）
         self.staleness_detector = ProceduralStalenessDetector()
         self.importance_calibrator = ImportanceCalibrator()
+
+        # 整合后回归门（eval 子集 + 保留检查；不通过只告警，不改 API）
+        self.consolidation_gate = ConsolidationRegressionGate()
+        self.last_consolidation_gate_report: Optional[dict] = None
 
         # 记忆引用追踪
         self._reference_tracker: dict[str, list[str]] = {}
@@ -237,13 +242,20 @@ class MemoryManager:
 
     # ==================== 整合操作 ====================
 
-    def consolidate_memories(self, memory_type: str = "semantic", topic: Optional[str] = None) -> list[MemoryItem]:
+    def consolidate_memories(
+        self,
+        memory_type: str = "semantic",
+        topic: Optional[str] = None,
+        *,
+        run_regression_gate: bool = True,
+    ) -> list[MemoryItem]:
         """
         整合指定类型的记忆。
 
         Args:
             memory_type: 记忆类型
             topic: 可选的主题
+            run_regression_gate: 整合发生后是否自动跑回归门（eval 子集 + 保留检查）
 
         Returns:
             整合后的新记忆列表
@@ -253,6 +265,7 @@ class MemoryManager:
             return []
 
         memories = memory_store.list_all()
+        before_items = list(memories)
         groups = self.consolidator.find_consolidatable(memories)
 
         consolidated = []
@@ -270,6 +283,19 @@ class MemoryManager:
                 # 自动冲突检查（整合后的记忆也可能与现有记忆冲突）
                 self._auto_conflict_check(item)
                 consolidated.append(item)
+
+        if consolidated and run_regression_gate:
+            # 回归门：整合后重跑 eval 子集 + 检查被整合内容仍可恢复
+            report = self.consolidation_gate.check(
+                before_items=before_items,
+                after_items=memory_store.list_all(),
+            )
+            self.last_consolidation_gate_report = report
+            if not report["ok"]:
+                logger.warning(
+                    "consolidation regression gate FAILED: %s",
+                    self.consolidation_gate.failure_summary(report),
+                )
 
         return consolidated
 

@@ -122,6 +122,13 @@ different runtime stacks.
 - **Calibration** (`engineering/memory-system/manager/calibration.py`): staleness detection +
   calibration; `add_*` auto-runs conflict checks, `consolidate_memories` re-checks after
   consolidation, `forget` triggers associated forgetting.
+- **Consolidation regression gate** (`engineering/memory-system/manager/consolidation_gate.py`):
+  after `consolidate_memories` actually consolidates, automatically re-runs a 15-case eval subset
+  (api-core / retrieval / procedural / forgetting / conflict; `eval/run_cases.py` logic unchanged)
+  and checks that consolidated-away memories' content is still recoverable (token recall ≥ 0.99).
+  Report: `manager.last_consolidation_gate_report`; failures only log a warning.
+  Red-proof: `python3 -m manager.consolidation_gate --selftest` + tests inject a lossy consolidator
+  (gate must fail); full pytest suite re-run 2026-12-22: 124 passed.
 
 ## Phase-2 experiment variants (designed and implemented, falsifiable)
 
