@@ -12,6 +12,10 @@ Consolidation regression gate — 记忆整合后的自动回归门。
          必须仍能在整合后的 store 内容里找到（token recall >= retention_threshold，
          默认 0.99）。当前 MockLLMConsolidator 的 `_simple_summarize` 在 200 字符
          处截断 —— 超长合并组会被这条抓成红。
+         该判据可配置：`retention_criterion="semantic"` 使用 LCS 归一化覆盖率
+         （容忍改写摘要；阈值 semantic_threshold=0.45），并可用 semantic_matcher
+         注入 embedding 余弦 / LLM judge 等真正的语义判据；默认仍是精确的
+         token_recall（兼容 Mock consolidator）。
 
 报告写入 `manager.last_consolidation_gate_report`；不通过只 logger.warning，
 不抛异常、不改变 consolidate_memories 的返回类型。
@@ -24,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -38,6 +43,8 @@ DEFAULT_AXES: tuple[str, ...] = (
     "conflict",
 )
 DEFAULT_RETENTION_THRESHOLD = 0.99
+DEFAULT_SEMANTIC_THRESHOLD = 0.45
+RETENTION_CRITERIA: tuple[str, ...] = ("token_recall", "semantic")
 
 
 def repo_root() -> Path:
@@ -167,20 +174,70 @@ def _content_tokens(text: str) -> list[str]:
     return [t for t in (text or "").lower().split() if t]
 
 
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", (text or "").lower())
+
+
+def _lcs_length(a: str, b: str) -> int:
+    """最长公共子序列长度（2 行滚动；a、b 为短文本，二次方可接受）。"""
+    if not a or not b:
+        return 0
+    prev = [0] * (len(b) + 1)
+    for ch in a:
+        cur = [0] * (len(b) + 1)
+        for j, cj in enumerate(b, 1):
+            cur[j] = prev[j - 1] + 1 if ch == cj else max(prev[j], cur[j - 1])
+        prev = cur
+    return prev[-1]
+
+
+def lcs_similarity(content: str, after_texts: list[str]) -> float:
+    """内建 semantic 代理：归一化 LCS 覆盖率（0–1）。
+
+    不是真正的 embedding/LLM 语义判据，但能容忍改写（同义替换、语序调整）：
+    对被删记忆的压缩文本在每条整合后文本上取 LCS 长度 / 原文本长度 的最大值。
+    真实 LLM 改写摘要建议注入 semantic_matcher（embedding 余弦 / LLM judge）。
+    """
+    a = _compact(content)
+    if not a:
+        return 1.0
+    best = 0.0
+    for t in after_texts or []:
+        b = _compact(t)
+        if not b:
+            continue
+        best = max(best, _lcs_length(a, b) / len(a))
+    return best
+
+
 def check_retention(
     before_items: Optional[list[Any]],
     after_items: Optional[list[Any]],
     threshold: float = DEFAULT_RETENTION_THRESHOLD,
+    *,
+    criterion: str = "token_recall",
+    semantic_threshold: float = DEFAULT_SEMANTIC_THRESHOLD,
+    semantic_matcher: Optional[Any] = None,
 ) -> dict:
-    """整合前后的保留检查（抽取式口径：被删记忆的 token 在整合后 store 里还能找到）。
+    """整合前后的保留检查。
+
+    criterion:
+      - "token_recall"（默认）：抽取式口径，被删记忆的 token 在整合后 store 里还能找到；
+      - "semantic"：语义口径，被删记忆内容与整合后 store 内容的相似度 >= semantic_threshold
+        （默认用 lcs_similarity 代理，可用 semantic_matcher(content, after_texts)->float 覆盖）。
 
     未在整合中被删除的条目（id 仍在 after 里）不检查，视为保留。
     """
+    if criterion not in RETENTION_CRITERIA:
+        raise ValueError(f"未知 retention criterion: {criterion!r}（可选 {RETENTION_CRITERIA}）")
     after = list(after_items or [])
     after_ids = {_item_field(m, "id") for m in after}
     after_tokens: set[str] = set()
+    after_texts: list[str] = []
     for m in after:
-        after_tokens.update(_content_tokens(_item_field(m, "content", "")))
+        content = _item_field(m, "content", "") or ""
+        after_tokens.update(_content_tokens(content))
+        after_texts.append(str(content))
 
     lost = []
     checked = 0
@@ -190,20 +247,30 @@ def check_retention(
         content = _item_field(m, "content", "") or ""
         if mid in after_ids:
             continue  # 未被整合，仍原样存在
-        toks = _content_tokens(content)
-        if not toks:
-            continue
-        checked += 1
-        hits = sum(1 for t in toks if t in after_tokens)
-        recall = hits / len(toks)
-        if recall < threshold:
-            lost.append({"id": mid, "recall": round(recall, 4), "content_prefix": content[:80]})
+        if criterion == "token_recall":
+            toks = _content_tokens(content)
+            if not toks:
+                continue
+            checked += 1
+            hits = sum(1 for t in toks if t in after_tokens)
+            score = hits / len(toks)
+            limit = threshold
+        else:
+            if not content.strip():
+                continue
+            checked += 1
+            matcher = semantic_matcher or lcs_similarity
+            score = float(matcher(content, after_texts))
+            limit = semantic_threshold
+        if score < limit:
+            lost.append({"id": mid, "score": round(score, 4), "content_prefix": content[:80]})
     return {
         "ok": not lost,
         "before_total": len(before),
         "checked": checked,
         "lost": lost,
-        "threshold": threshold,
+        "threshold": threshold if criterion == "token_recall" else semantic_threshold,
+        "criterion": criterion,
     }
 
 
@@ -215,10 +282,18 @@ class ConsolidationRegressionGate:
         axes: tuple[str, ...] = DEFAULT_AXES,
         retention_threshold: float = DEFAULT_RETENTION_THRESHOLD,
         run_eval: bool = True,
+        retention_criterion: str = "token_recall",
+        semantic_threshold: float = DEFAULT_SEMANTIC_THRESHOLD,
+        semantic_matcher: Optional[Any] = None,
     ):
+        if retention_criterion not in RETENTION_CRITERIA:
+            raise ValueError(f"未知 retention criterion: {retention_criterion!r}（可选 {RETENTION_CRITERIA}）")
         self.axes = tuple(axes)
         self.retention_threshold = retention_threshold
         self.run_eval = run_eval
+        self.retention_criterion = retention_criterion
+        self.semantic_threshold = semantic_threshold
+        self.semantic_matcher = semantic_matcher
 
     def check(
         self,
@@ -235,7 +310,14 @@ class ConsolidationRegressionGate:
             eval_report = {"ok": True, "skipped": True, "total": 0, "passed": 0,
                            "failed": [], "failed_detail": [], "failed_by_axis": {},
                            "axes": list(self.axes), "judge": "skipped"}
-        retention_report = check_retention(before_items, after_items, self.retention_threshold)
+        retention_report = check_retention(
+            before_items,
+            after_items,
+            self.retention_threshold,
+            criterion=self.retention_criterion,
+            semantic_threshold=self.semantic_threshold,
+            semantic_matcher=self.semantic_matcher,
+        )
         ok = bool(eval_report.get("ok")) and bool(retention_report.get("ok"))
         return {
             "ok": ok,
@@ -252,7 +334,7 @@ class ConsolidationRegressionGate:
             parts.append(f"eval failed: {', '.join(failed_ids)}")
         lost = report.get("retention", {}).get("lost") or []
         if lost:
-            parts.append("retention lost: " + ", ".join(f"{x['id']}(recall={x['recall']})" for x in lost))
+            parts.append("retention lost: " + ", ".join(f"{x['id']}(score={x['score']})" for x in lost))
         return "; ".join(parts) or "unknown"
 
 

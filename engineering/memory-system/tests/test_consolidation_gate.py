@@ -135,4 +135,113 @@ class TestRetentionUnit:
         report = check_retention([a, b], [b])
         assert report["ok"] is False
         assert report["lost"][0]["id"] == "a"
-        assert report["lost"][0]["recall"] < 0.99
+        assert report["lost"][0]["score"] < 0.99
+        assert report["criterion"] == "token_recall"
+
+    def test_unknown_criterion_raises(self):
+        a = MemoryItem(id="a", content="alpha", memory_type="semantic")
+        try:
+            check_retention([a], [], criterion="bogus")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("未知 criterion 应抛 ValueError")
+
+
+class RewriteConsolidator:
+    """模拟真实 LLM 改写式摘要：不保留原文 token，只保留语义。"""
+
+    def __init__(self, summary, min_group_size=3):
+        self.summary = summary
+        self.min_group_size = min_group_size
+
+    def find_consolidatable(self, memories, **kwargs):
+        return [list(memories)] if len(memories) >= self.min_group_size else []
+
+    def consolidate(self, memories, topic=None):
+        return MemoryItem(
+            id=f"rewrite_{time.time_ns()}",
+            content=self.summary,
+            memory_type="semantic",
+            metadata={"consolidated_from": [m.id for m in memories]},
+            importance=0.6,
+        )
+
+
+SUMMARY_EN = (
+    "The user likes dark-themed interfaces and uses dark mode across their "
+    "code editor, terminal, and design tools."
+)
+ZH_MEMORIES = [
+    "用户喜欢深色主题界面设计",
+    "用户喜欢深色主题的代码编辑器",
+    "用户喜欢深色主题的终端应用",
+]
+SUMMARY_ZH_LOSSY = "用户偏好深色界面，在代码编辑器中使用深色模式。"
+
+
+class TestSemanticCriterion:
+    def test_mock_summaries_pass_semantic_criterion(self):
+        manager = MemoryManager()
+        manager.consolidation_gate = ConsolidationRegressionGate(retention_criterion="semantic")
+        for content in COHESIVE:
+            manager.add_semantic(content)
+        consolidated = manager.consolidate_memories("semantic")
+        assert consolidated
+        report = manager.last_consolidation_gate_report
+        assert report["ok"] is True, report
+        assert report["retention"]["criterion"] == "semantic"
+        assert report["retention"]["lost"] == []
+
+    def test_rewrite_summary_has_no_false_positive_under_semantic_criterion(self):
+        manager = MemoryManager()
+        manager.consolidator = RewriteConsolidator(SUMMARY_EN)
+        manager.consolidation_gate = ConsolidationRegressionGate(retention_criterion="semantic")
+        for content in COHESIVE:
+            manager.add_semantic(content)
+        consolidated = manager.consolidate_memories("semantic")
+        assert consolidated
+        report = manager.last_consolidation_gate_report
+        assert report["retention"]["checked"] == 3
+        assert report["retention"]["lost"] == []
+        assert report["ok"] is True, report
+
+    def test_rewrite_summary_flags_loss_under_token_criterion(self):
+        # 精确 token 判据会在改写摘要上误报——这正是需要 semantic 判据的原因
+        manager = MemoryManager()
+        manager.consolidator = RewriteConsolidator(SUMMARY_EN)
+        for content in COHESIVE:
+            manager.add_semantic(content)
+        consolidated = manager.consolidate_memories("semantic")  # 默认 token_recall
+        assert consolidated
+        report = manager.last_consolidation_gate_report
+        assert report["retention"]["ok"] is False
+        assert report["ok"] is False
+
+    def test_semantic_criterion_still_flags_a_lossy_rewrite(self):
+        manager = MemoryManager()
+        manager.consolidator = RewriteConsolidator(SUMMARY_ZH_LOSSY, min_group_size=2)
+        manager.consolidation_gate = ConsolidationRegressionGate(retention_criterion="semantic")
+        ids = [manager.add_semantic(content).id for content in ZH_MEMORIES]
+        consolidated = manager.consolidate_memories("semantic")
+        assert consolidated
+        report = manager.last_consolidation_gate_report
+        assert report["retention"]["ok"] is False
+        assert report["ok"] is False
+        lost_ids = {x["id"] for x in report["retention"]["lost"]}
+        assert ids[2] in lost_ids  # 终端应用被摘要丢掉了
+
+    def test_custom_semantic_matcher_is_pluggable(self):
+        manager = MemoryManager()
+        manager.consolidator = RewriteConsolidator(SUMMARY_ZH_LOSSY, min_group_size=2)
+        manager.consolidation_gate = ConsolidationRegressionGate(
+            retention_criterion="semantic",
+            semantic_matcher=lambda content, after_texts: 0.9,  # 假设 embedding/LLM 判官认为语义都在
+            semantic_threshold=0.8,
+        )
+        for content in ZH_MEMORIES:
+            manager.add_semantic(content)
+        manager.consolidate_memories("semantic")
+        report = manager.last_consolidation_gate_report
+        assert report["retention"]["ok"] is True
+        assert report["ok"] is True, report

@@ -125,10 +125,14 @@ different runtime stacks.
 - **Consolidation regression gate** (`engineering/memory-system/manager/consolidation_gate.py`):
   after `consolidate_memories` actually consolidates, automatically re-runs a 15-case eval subset
   (api-core / retrieval / procedural / forgetting / conflict; `eval/run_cases.py` logic unchanged)
-  and checks that consolidated-away memories' content is still recoverable (token recall ≥ 0.99).
+  and checks that consolidated-away memories' content is still recoverable. The retention criterion
+  is configurable: default `token_recall` (token recall ≥ 0.99, matches the extractive Mock
+  consolidator); `retention_criterion="semantic"` uses an LCS proxy (threshold 0.45, tolerates
+  rewritten summaries) and accepts a `semantic_matcher` callback for embedding / LLM-judge criteria.
   Report: `manager.last_consolidation_gate_report`; failures only log a warning.
   Red-proof: `python3 -m manager.consolidation_gate --selftest` + tests inject a lossy consolidator
-  (gate must fail); full pytest suite re-run 2026-12-22: 124 passed.
+  and rewritten summaries (gate must fail on real loss, pass on faithful rewrites);
+  full pytest suite re-run 2026-12-22: 130 passed.
 
 ## Phase-2 experiment variants (designed and implemented, falsifiable)
 
@@ -137,6 +141,7 @@ different runtime stacks.
 | V2.1 conflict scenarios | multiple conflict pairs resolved_count=2; cascade resolved_count=2; near-equal importance keeps 0.51; 0 collateral when conflict-free | residual judgment must use `find_conflicts` (real criterion), not metadata flags |
 | V2.2 long-horizon tasks | k=100 gain +0.146 (diminishing); interference +0.693 (robust); mixed context +0.677 | long-horizon gains diminish (echoes R1.1 p^k); memory robust to interference |
 | V2.3 retrieval vs memory | English benchmark M=1.000; all noise levels M=1.000; high-quality retrieval M=0.000 | memory advantage disappears when retrieval is high-quality (echoes the R1.3 flip) |
+| V2.4 sequential ingest retention | final mean: cascade 1.000 / cascade_reverse 1.000 / append_only 1.000 / joint 0.417; cascade−joint = +0.583; selftest (lossy consolidator) mean 0.083 | stage-wise consolidation keeps all earlier domains; joint one-shot consolidation merged 12 cross-domain memories into one group and the 200-char mock summary dropped D3/D4; synthetic harness, cross-domain Jaccard=0.50 boundary case |
 
 Design doc: `docs/design/2026-11-01-phase2-design.md`. Preregistration chain: P6 (still
 **draft**, see `refs/2026-11-01-prereg-link.md`) + PAPER5 evidence-chain reuse.
