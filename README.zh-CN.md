@@ -6,7 +6,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **English TL;DR**: A research-plus-engineering repository on agent long-term memory, organized around three judgments: long-horizon autonomy fails by multiplicative decay, retrieval is not memory, and general recursive self-improvement remains unachieved. Engineering baseline: install the memory-system prototype and run `pytest tests/ -q` (112 passed); a parallel JS forgetting module carries 103 assertions. Findings are backed by recalculable `evidence/` artifacts, while the P6 preregistration is explicitly still a draft with an inconclusive synthetic pilot.
+> **English TL;DR**: A research-plus-engineering repository on agent long-term memory, organized around three judgments: long-horizon autonomy fails by multiplicative decay, retrieval is not memory, and general recursive self-improvement remains unachieved. Engineering baseline: install the memory-system prototype and run `pytest tests/ -q` (130 passed); a parallel JS forgetting module carries 103 assertions. Findings are backed by recalculable `evidence/` artifacts, while the P6 preregistration is explicitly still a draft with an inconclusive synthetic pilot.
 
 **智能体长期记忆工程仓** — 研究「智能体与长期记忆」方向，从三大关键判断出发，走向可运行的工程系统。
 
@@ -89,7 +89,7 @@ agent-long-term-memory/
 | R1.1 可靠性曲线 | p^k 指数衰减验证，R²=0.999976（0.98 单步，50 步剩 0.365） | `evidence/2026-11-01-r1_1-reliability-curve.json` |
 | R1.2 错误复合 | 错误复合比 p^k 更坏：k=50 惩罚 -0.2423，错误分散 9.0 vs 0.98 | `evidence/2026-11-01-r1_2-error-compound.json` |
 | R1.3 记忆支撑 | 记忆帮助长程（上下文不足时 +0.375）但也可能损害（上下文足够时 -0.625） | `evidence/2026-11-01-r1_3-memory-benefit.json` |
-| 工程强化 | 冲突检测+关联遗忘补全（112 测试通过） | `engineering/memory-system/manager/conflict.py` + `engineering/memory-system/manager/associated_forgetter.py` |
+| 工程强化 | 冲突检测+关联遗忘补全（当前离线套件 130 项通过） | `engineering/memory-system/manager/conflict.py` + `engineering/memory-system/manager/associated_forgetter.py` |
 
 ### 判断②：记忆 vs 检索（`research/02-memory-vs-retrieval/`）
 
@@ -115,14 +115,14 @@ agent-long-term-memory/
 ```bash
 cd engineering/memory-system
 pip install -r requirements.txt
-pytest tests/ -q          # 跑记忆系统测试（112 passed）
+pytest tests/ -q          # 跑记忆系统测试（130 passed）
 ```
 
 ## 工程强化（R2.3 缺口补全）
 
 - **冲突检测**（`engineering/memory-system/manager/conflict.py`）：检测矛盾记忆（同一主题+反义表述），解决冲突保留重要性高者。呼应文献[4] MOSAIC 局限——静默矛盾积累。
 - **关联遗忘**（`engineering/memory-system/manager/associated_forgetter.py`）：遗忘触发关联处置（低重要性级联遗忘 / 高重要性断联保留）。
-- **冲突场景验证**（`research/02-memory-vs-retrieval/experiments/r2_conflict_integration.py`）：真实矛盾记忆（中文/英文反义对）端到端验证 detect → mark → resolve → keep-higher-importance，无冲突场景 0 误伤。测试：112 passed。
+- **冲突场景验证**（`research/02-memory-vs-retrieval/experiments/r2_conflict_integration.py`）：真实矛盾记忆（中文/英文反义对）端到端验证 detect → mark → resolve → keep-higher-importance，无冲突场景 0 误伤。测试：130 passed。
 
 ## 阶段报告（2026-11-01）
 
@@ -136,7 +136,7 @@ pytest tests/ -q          # 跑记忆系统测试（112 passed）
 | ②记忆 vs 检索 | 检索≠记忆（M=1.000 真记忆）；真实系统支撑长程（+0.6925）；冲突检测/关联遗忘补全 | R2.1/R2.2/R2-E2E/R2-INTEGRATION/R2-CONFLICT |
 | ③递归自我改进 | AlphaEvolve≠通用递归；自指增益 +0.237 超外部注入；evaluator capture 门禁（分数+0.345 但 held-out+0.01） | R3.1/R3.2/R3.3 |
 
-**工程强化已接入主流程**：`add_*` 自动冲突检查、`consolidate_memories` 整合后冲突检查、`forget` 触发关联遗忘、`engineering/memory-system/manager/calibration.py`（陈化检测+校准）。测试 112 passed（无回归）。
+**工程强化已接入主流程**：`add_*` 自动冲突检查、`consolidate_memories` 整合后冲突检查、`forget` 触发关联遗忘、`engineering/memory-system/manager/calibration.py`（陈化检测+校准）。测试 130 passed（无回归）。
 
 ### 阶段二：实验设计细化 + 预注册（进行中）
 
@@ -184,7 +184,7 @@ npm test          # 103 断言全过
 ```bash
 python3 eval/run_cases.py             # 20/20，exit 0
 python3 eval/run_cases.py --selftest  # 19/20，exit 0（证明会红）
-make eval                             # 题库 + engineering/memory-system 的 pytest（112 passed）
+make eval                             # 题库 + engineering/memory-system 的 pytest（130 passed）
 ```
 
 每题 `verify` 即复算代码；`--save` 落盘的 `eval/run-report.json` 可由题库重建。失败按 axis 汇总（失败归因），示例：

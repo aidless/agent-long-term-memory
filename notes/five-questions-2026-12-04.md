@@ -1,3 +1,5 @@
+<!-- COUNT-HISTORICAL: results from the December 4 investigation. See evidence/offline-claims.json for the current suite. -->
+
 # agent-long-term-memory 五问（full 级，2026-12-04）
 
 题面来自 `python3 scripts/five_questions.py prompt --project agent-long-term-memory`（2026-12-04 21:0x UTC 执行）。
