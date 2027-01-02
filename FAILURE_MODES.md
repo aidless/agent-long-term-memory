@@ -1,6 +1,6 @@
 # Failure modes
 
-Two ways this repository has been, or can be, read as stronger than the offline commands. The commands that are allowed to go green are `pytest passed: 112` and `forgetting-js assertions: 103`. Those phrases mean the unit suites passed. They do not mean the failure modes below are closed.
+Two ways this repository has been, or can be, read as stronger than the offline commands. The commands that are allowed to go green are `pytest passed: 130` and `forgetting-js assertions: 103`. Those phrases mean the unit suites passed. They do not mean the failure modes below are closed.
 
 ## 1. Retrieval reported as memory (false green)
 

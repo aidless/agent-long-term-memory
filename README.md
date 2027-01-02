@@ -6,7 +6,7 @@
 
 ## Problem
 
-This clone proves, offline, that `engineering/memory-system` installs from its pinned `requirements.txt` and its pytest suite passes (`pytest passed: 112`), and that `engineering/memory-system/forgetting-js` passes its Node assertions (`forgetting-js assertions: 103`).
+This clone proves, offline, that `engineering/memory-system` installs from its pinned `requirements.txt` and its pytest suite passes (`pytest passed: 130`), and that `engineering/memory-system/forgetting-js` passes its Node assertions (`forgetting-js assertions: 103`).
 It does not prove the three judgments — long-horizon failure as an agent result, retrieval ≠ memory, or recursive self-improvement unachieved. Those pages are essays plus synthetic simulators.
 The P6 preregistration stays a draft: the transcribed N=36 synthetic pilot is inconclusive and its raw rows are not in this clone, and N=72 is a power calculation, not a run.
 
@@ -32,7 +32,7 @@ cd engineering/memory-system/forgetting-js && node test/forgetting.test.mjs
 
 ## What a green suite is
 
-`pytest passed: 112` means the prototype's unit tests passed: typed stores, TF-IDF-style search, conflict helpers, forgetting helpers, API shape. It does not mean an agent completed long-horizon tasks. `forgetting-js assertions: 103` means pure functions passed against a mock repository. See [FAILURE_MODES.md](FAILURE_MODES.md) for the two ways those greens get over-read.
+`pytest passed: 130` means the prototype's unit tests passed: typed stores, TF-IDF-style search, conflict helpers, forgetting helpers, API shape. It does not mean an agent completed long-horizon tasks. `forgetting-js assertions: 103` means pure functions passed against a mock repository. See [FAILURE_MODES.md](FAILURE_MODES.md) for the two ways those greens get over-read.
 
 ## What is an essay or an external pointer
 
@@ -58,6 +58,12 @@ STATUS.md
 FAILURE_MODES.md
 ```
 
+## Historical evidence
+
+The [R2.2 memory benchmark](evidence/2026-11-01-r2_2-memory-benchmark.json) is a stored research artifact. The unit suites do not rerun it.
+
 ## License
 
 MIT
+
+[Earlier technical notes and dated results](https://github.com/aidless/agent-long-term-memory/blob/9bbb7649d541f83d40d6791afa6399abf5375f66/README.md)

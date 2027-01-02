@@ -1,6 +1,6 @@
 # Agent 长期记忆系统
 
-> **Prototype in this clone.** From this directory, `python3 -m pytest tests/ -q` is the offline check (`pytest passed: 112`). That phrase is the unit-test suite, not a long-horizon agent result. Repository status: [`../../STATUS.md`](../../STATUS.md). Failure modes: [`../../FAILURE_MODES.md`](../../FAILURE_MODES.md). The tree below is this directory; an older heading called the root `18-agent-long-term-memory`.
+> **Prototype in this clone.** From this directory, `python3 -m pytest tests/ -q` is the offline check (`pytest passed: 130`). That phrase is the unit-test suite, not a long-horizon agent result. Repository status: [`../../STATUS.md`](../../STATUS.md). Failure modes: [`../../FAILURE_MODES.md`](../../FAILURE_MODES.md). The tree below is this directory; an older heading called the root `18-agent-long-term-memory`.
 
 为 AI Agent 提供持久化的长期记忆能力，支持记忆的存储、检索、遗忘和整合。原型代码，不是三判断的实证。
 
@@ -87,7 +87,7 @@ pip install -r requirements.txt
 
 ```bash
 python3 -m pytest tests/ -q
-# pytest passed: 112
+# pytest passed: 130
 ```
 
 ### 启动服务

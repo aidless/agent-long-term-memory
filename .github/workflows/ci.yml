@@ -1,5 +1,5 @@
 # Live counts, re-checked by scripts/check_claim_drift.py:
-# pytest passed: 112
+# pytest passed: 130
 # forgetting-js assertions: 103
 # Only this file is a GitHub Actions workflow. Paths under a nested
 # .github/ directory are not loaded.
@@ -12,8 +12,15 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   memory-system-tests:
+    timeout-minutes: 30
     name: memory-system tests (py${{ matrix.python }})
     runs-on: ubuntu-latest
     strategy:
@@ -24,9 +31,11 @@ jobs:
       run:
         working-directory: engineering/memory-system
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python }}
           cache: pip

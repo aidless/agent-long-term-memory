@@ -1,0 +1,443 @@
+{
+  "experiment": "V2.4 顺序写入留存（Cascade 式分阶段整合 vs 一次性联合整合 vs 只追加）",
+  "date": "2026-12-22",
+  "motivation": "Nemotron-Cascade（NeurIPS 2026）每加一个阶段就把所有既有域重测一遍；本实验把该协议搬到外存记忆：依次写入 4 个域，每阶段测所有已写域，比较分阶段整合（cascade）与全写完再一次性整合（joint）。",
+  "hypothesis_h1": "cascade 的最终 4 域平均得分 > joint 的最终平均得分",
+  "design": {
+    "domains": [
+      {
+        "name": "D1-general",
+        "token": "concise",
+        "markers": [
+          "u11",
+          "u12",
+          "u13"
+        ]
+      },
+      {
+        "name": "D2-format",
+        "token": "format",
+        "markers": [
+          "u21",
+          "u22",
+          "u23"
+        ]
+      },
+      {
+        "name": "D3-knowledge",
+        "token": "database",
+        "markers": [
+          "u31",
+          "u32",
+          "u33"
+        ]
+      },
+      {
+        "name": "D4-procedure",
+        "token": "deploy",
+        "markers": [
+          "u41",
+          "u42",
+          "u43"
+        ]
+      }
+    ],
+    "template_tokens": [
+      "agent",
+      "memory",
+      "policy",
+      "rule"
+    ],
+    "memories_per_domain": 3,
+    "probe": "每个 marker 一条检索查询（top_k=3），内容含 marker 即命中；域得分=命中比例",
+    "policies": [
+      "append_only",
+      "cascade",
+      "cascade_reverse",
+      "joint"
+    ],
+    "consolidator": "MemoryManager 默认 MockLLMConsolidator（Jaccard>=0.5, min_group_size=3, 摘要 200 字符截断）",
+    "cross_domain_similarity": "4/8 = 0.50（达到 Mock 阈值，joint 会把 12 条并成 1 组）",
+    "same_domain_similarity": "5/7 ≈ 0.714"
+  },
+  "policies": {
+    "append_only": {
+      "policy": "append_only",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "min_retention_ratio": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        }
+      ],
+      "gate_reports": []
+    },
+    "cascade": {
+      "policy": "cascade",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "min_retention_ratio": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure + consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 1,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 2,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 3,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 4,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        }
+      ]
+    },
+    "cascade_reverse": {
+      "policy": "cascade_reverse",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 1.0,
+        "D3-knowledge": 1.0,
+        "D4-procedure": 1.0
+      },
+      "mean_final": 1.0,
+      "worst_final": 1.0,
+      "min_retention_ratio": 1.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        }
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D4-procedure + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D3-knowledge + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D2-format + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D1-general + consolidate（生成 1 条）",
+          "scores": {
+            "D4-procedure": 1.0,
+            "D3-knowledge": 1.0,
+            "D2-format": 1.0,
+            "D1-general": 1.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 1,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 2,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 3,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        },
+        {
+          "stage": 4,
+          "gate_ok": true,
+          "eval_ok": true,
+          "retention_ok": true,
+          "retention_lost": 0
+        }
+      ]
+    },
+    "joint": {
+      "policy": "joint",
+      "final_scores": {
+        "D1-general": 1.0,
+        "D2-format": 0.666667,
+        "D3-knowledge": 0.0,
+        "D4-procedure": 0.0
+      },
+      "mean_final": 0.416667,
+      "worst_final": 0.0,
+      "min_retention_ratio": 0.0,
+      "per_domain": {
+        "D1-general": {
+          "own_stage_score": 1.0,
+          "final_score": 1.0,
+          "retention_ratio": 1.0
+        },
+        "D2-format": {
+          "own_stage_score": 1.0,
+          "final_score": 0.666667,
+          "retention_ratio": 0.666667
+        },
+        "D3-knowledge": {
+          "own_stage_score": 1.0,
+          "final_score": 0.0,
+          "retention_ratio": 0.0
+        },
+        "D4-procedure": {
+          "own_stage_score": 1.0,
+          "final_score": 0.0,
+          "retention_ratio": 0.0
+        }
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "event": "write D1-general",
+          "scores": {
+            "D1-general": 1.0
+          }
+        },
+        {
+          "stage": 2,
+          "event": "write D2-format",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0
+          }
+        },
+        {
+          "stage": 3,
+          "event": "write D3-knowledge",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0
+          }
+        },
+        {
+          "stage": 4,
+          "event": "write D4-procedure",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 1.0,
+            "D3-knowledge": 1.0,
+            "D4-procedure": 1.0
+          }
+        },
+        {
+          "stage": 5,
+          "event": "joint consolidate（生成 1 条）",
+          "scores": {
+            "D1-general": 1.0,
+            "D2-format": 0.666667,
+            "D3-knowledge": 0.0,
+            "D4-procedure": 0.0
+          }
+        }
+      ],
+      "gate_reports": [
+        {
+          "stage": 5,
+          "gate_ok": false,
+          "eval_ok": true,
+          "retention_ok": false,
+          "retention_lost": 7
+        }
+      ]
+    }
+  },
+  "summary": {
+    "h1_statement": "cascade 最终均值 > joint 最终均值",
+    "h1_delta": 0.583333,
+    "h1_supported": true,
+    "h1_negligible_delta_abs_le_0.05": false,
+    "append_only_mean_final": 1.0,
+    "cascade_mean_final": 1.0,
+    "cascade_reverse_mean_final": 1.0,
+    "joint_mean_final": 0.416667,
+    "reverse_direction_same_as_cascade": true
+  },
+  "limitations": [
+    "合成 harness（MockLLMConsolidator + TF-IDF 检索），不是生产 agent 实测；",
+    "跨域 Jaccard=0.50 是构造出来的边界场景（共享模板措辞的域）；",
+    "joint 的损失来自 Mock 摘要 200 字符截断；真实 LLM 改写式摘要是否同样退化需另测（见 consolidation_gate 的 semantic 判据与 semantic_matcher）。"
+  ],
+  "selftest": "python3 research/02-memory-vs-retrieval/experiments/v2_4_sequential_ingest_retention.py --selftest",
+  "reproduce": "python3 research/02-memory-vs-retrieval/experiments/v2_4_sequential_ingest_retention.py"
+}

@@ -6,14 +6,14 @@ Not portfolio grade A. The honesty checklist below is the satellite this clone c
 
 Live phrases, checked by `scripts/check_claim_drift.py` against a re-run:
 
-- `pytest passed: 112` — `engineering/memory-system`, `python3 -m pytest tests/ -q`
+- `pytest passed: 130` — `engineering/memory-system`, `python3 -m pytest tests/ -q`
 - `forgetting-js assertions: 103` — `node test/forgetting.test.mjs`, 0 FAIL
 
-Observed while preparing this note, CPython 3.12.3, pytest 7.4.3, Node v22.23.4: pytest `112 passed in 3.74s`; JS `TOTAL: 103 PASS / 0 FAIL`. A later clone should trust the drift script's output, not this sentence, if the two ever diverge — the script fails the build until the integers and the docs move together.
+The current count was checked with Python 3.12 and the pinned requirements. The drift check reruns both suites.
 
 `engineering/memory-system/requirements.txt` installed from PyPI in this environment in about 11 seconds, then the suites ran in seconds. That is the fresh-clone path. It does not download models or call an API.
 
-CI that actually runs is `.github/workflows/ci.yml` (pytest on Python 3.10 and 3.12, the Node 22 job, and the drift script on 3.12). Local verification for the count was Python 3.12.3 only.
+CI that actually runs is `.github/workflows/ci.yml` (pytest on Python 3.10 and 3.12, the Node 22 job, and the drift script on 3.12). Local verification used Python 3.12 and Node 24.
 
 This package is not published. `selective-forgetting` is a directory in the tree.
 
